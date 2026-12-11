@@ -321,10 +321,12 @@ function createSVG(containerId, margin = { top: 10, right: 50, bottom: 30, left:
 }
 
 function addAxes(g, xScale, yScale, innerW, innerH, yFormat = '.1f', xTicks = 6) {
+  // 半幅カードでは固定6ティックだと年月ラベルが重なるため、幅に応じて上限を絞る
+  const tickCount = Math.max(2, Math.min(xTicks, Math.floor(innerW / 90)));
   g.append('g')
     .attr('class', 'axis')
     .attr('transform', `translate(0,${innerH})`)
-    .call(d3.axisBottom(xScale).ticks(xTicks).tickFormat(d3.timeFormat('%Y/%m')));
+    .call(d3.axisBottom(xScale).ticks(tickCount).tickFormat(d3.timeFormat('%Y/%m')));
 
   g.append('g')
     .attr('class', 'axis')
@@ -601,6 +603,12 @@ function renderVelocityChart() {
   const keys = ['HY', 'CCC', 'BB'];
   const datasets = keys.map(k => ({ key: k, data: filterByPeriod(rollingChange(allData[k])) }));
 
+  // Legend
+  const legendEl = document.getElementById('legendVelocity');
+  legendEl.innerHTML = keys.map(k =>
+    `<div class="legend-item"><span class="legend-color" style="background:${COLORS[k]}"></span>${LABELS[k]}</div>`
+  ).join('');
+
   const allDates = datasets.flatMap(d => d.data.map(v => v.date));
   const allVals = datasets.flatMap(d => d.data.map(v => v.value));
   if (!allDates.length) {
@@ -818,7 +826,7 @@ function renderBankStress() {
 
   const sofrPoint = latestWithin(allData.SOFR, latest.date, 10);
   const stlfsiPoint = latestWithin(allData.STLFSI, latest.date, 10);
-  document.getElementById('bcSOFR').textContent = sofrPoint ? sofrPoint.value.toFixed(2) : '—';
+  document.getElementById('bcSOFR').textContent = sofrPoint ? sofrPoint.value.toFixed(2) + '%' : '—';
   document.getElementById('bcSTLFSI').textContent = stlfsiPoint ? stlfsiPoint.value.toFixed(2) : '—';
 
   const scoreData = filterByPeriod(bsi).map(d => ({ date: d.date, value: 50 + 10 * d.value }));
@@ -947,6 +955,10 @@ function renderAlerts() {
   if (!alerts.some(a => a.level !== 'ok')) {
     alerts.push({ level: 'ok', msg: '全指標が平常レンジ内 — 信用市場は安定' });
   }
+
+  // 深刻なものから読めるよう深刻度順に並べ替える（同順位内は従来順を維持）
+  const severityRank = { danger: 3, caution: 2, warn: 1, ok: 0 };
+  alerts.sort((a, b) => (severityRank[b.level] ?? 0) - (severityRank[a.level] ?? 0));
 
   const logEl = document.getElementById('alertLog');
   logEl.innerHTML = alerts.map(a => {

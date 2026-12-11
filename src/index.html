@@ -169,6 +169,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
   }
 
   .card-signal {
@@ -360,10 +362,13 @@
      ═══════════════════════════════════════════ */
   .period-selector {
     display: flex;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
     gap: var(--space-xs);
   }
 
   .period-btn {
+    white-space: nowrap;
     background: transparent;
     border: 1px solid var(--border);
     color: var(--text-muted);
@@ -510,6 +515,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
+    white-space: nowrap;
   }
 
   .guide-dialog {
@@ -622,7 +628,7 @@
       gap: var(--space-md);
     }
     .bank-components { gap: var(--space-md); }
-    .period-selector { flex-wrap: wrap; }
+    .period-selector { flex-wrap: nowrap; }
   }
 
   /* ═══════════════════════════════════════════
@@ -739,6 +745,7 @@
       <span class="card-title-text">20日変化幅（bps）<button class="help-btn" data-guide="velocity" aria-haspopup="dialog" aria-label="このチャートの解説を表示">?</button></span>
       <span class="card-signal" id="velocitySignal"></span>
     </div>
+    <div class="legend" id="legendVelocity"></div>
     <div class="chart-container" id="chartVelocity" role="img" aria-label="直近20営業日のスプレッド変化幅。+100bps超で異常。"></div>
     <div class="tooltip" id="tooltipVelocity"></div>
     <div class="chart-desc">直近20営業日のスプレッド変化幅（bps）。+100bps超の急拡大は市場ストレスの兆候。</div>
@@ -767,7 +774,7 @@
         <span class="bank-comp-value" id="bcSOFR">—</span>
       </div>
       <div class="bank-component">
-        <span class="bank-comp-label">FSI</span>
+        <span class="bank-comp-label">St.Louis FSI</span>
         <span class="bank-comp-value" id="bcSTLFSI">—</span>
       </div>
     </div>
