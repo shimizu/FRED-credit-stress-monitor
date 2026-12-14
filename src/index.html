@@ -169,8 +169,6 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
   }
 
   .card-signal {
@@ -227,6 +225,28 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
+  }
+
+
+  /* 格付け別比較（BB / B / CCC） */
+  .rating-compare { grid-column: 1 / -1; }
+  .rating-rows { display: grid; gap: var(--space-sm); }
+  .rating-row {
+    display: grid;
+    grid-template-columns: 110px 90px 1fr 170px;
+    align-items: center;
+    gap: var(--space-md);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .rating-name { font-weight: 700; }
+  .rating-value { font-size: var(--text-lg); font-weight: 700; text-align: right; }
+  .rating-bar-track { height: 10px; background: var(--bg-elevated, rgba(128,128,128,.18)); border-radius: 5px; overflow: hidden; }
+  .rating-bar { height: 100%; border-radius: 5px; }
+  .rating-changes { color: var(--text-secondary); text-align: right; white-space: nowrap; }
+  @media (max-width: 720px) {
+    .rating-row { grid-template-columns: 86px 76px 1fr; }
+    .rating-changes { grid-column: 2 / -1; text-align: left; }
   }
 
   .change-up { color: var(--red); }
@@ -362,13 +382,10 @@
      ═══════════════════════════════════════════ */
   .period-selector {
     display: flex;
-    flex-wrap: nowrap;
-    flex-shrink: 0;
     gap: var(--space-xs);
   }
 
   .period-btn {
-    white-space: nowrap;
     background: transparent;
     border: 1px solid var(--border);
     color: var(--text-muted);
@@ -515,7 +532,6 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
-    white-space: nowrap;
   }
 
   .guide-dialog {
@@ -628,7 +644,7 @@
       gap: var(--space-md);
     }
     .bank-components { gap: var(--space-md); }
-    .period-selector { flex-wrap: nowrap; }
+    .period-selector { flex-wrap: wrap; }
   }
 
   /* ═══════════════════════════════════════════
@@ -711,6 +727,17 @@
     </div>
   </div>
 
+
+  <!-- Rating comparison: BB / B / CCC -->
+  <div class="card rating-compare">
+    <div class="card-title">
+      <span class="card-title-text">格付け別比較（BB / B / CCC）</span>
+      <span class="card-signal" id="ratingSignal"></span>
+    </div>
+    <div class="rating-rows" id="ratingRows"></div>
+    <div class="chart-desc">格付けごとの現在値と、5営業日・20営業日の変化（bps）。CCCだけが広がっているのか、B格・BB格にも広がっているのかを並べて確認できます。バーの長さはCCCの現在値を100%とした相対値です。</div>
+  </div>
+
   <!-- Chart 1: OAS by rating -->
   <div class="card card-full">
     <div class="card-title">
@@ -745,7 +772,6 @@
       <span class="card-title-text">20日変化幅（bps）<button class="help-btn" data-guide="velocity" aria-haspopup="dialog" aria-label="このチャートの解説を表示">?</button></span>
       <span class="card-signal" id="velocitySignal"></span>
     </div>
-    <div class="legend" id="legendVelocity"></div>
     <div class="chart-container" id="chartVelocity" role="img" aria-label="直近20営業日のスプレッド変化幅。+100bps超で異常。"></div>
     <div class="tooltip" id="tooltipVelocity"></div>
     <div class="chart-desc">直近20営業日のスプレッド変化幅（bps）。+100bps超の急拡大は市場ストレスの兆候。</div>
@@ -774,7 +800,7 @@
         <span class="bank-comp-value" id="bcSOFR">—</span>
       </div>
       <div class="bank-component">
-        <span class="bank-comp-label">St.Louis FSI</span>
+        <span class="bank-comp-label">FSI</span>
         <span class="bank-comp-value" id="bcSTLFSI">—</span>
       </div>
     </div>
