@@ -321,12 +321,10 @@ function createSVG(containerId, margin = { top: 10, right: 50, bottom: 30, left:
 }
 
 function addAxes(g, xScale, yScale, innerW, innerH, yFormat = '.1f', xTicks = 6) {
-  // 半幅カードでは固定6ティックだと年月ラベルが重なるため、幅に応じて上限を絞る
-  const tickCount = Math.max(2, Math.min(xTicks, Math.floor(innerW / 90)));
   g.append('g')
     .attr('class', 'axis')
     .attr('transform', `translate(0,${innerH})`)
-    .call(d3.axisBottom(xScale).ticks(tickCount).tickFormat(d3.timeFormat('%Y/%m')));
+    .call(d3.axisBottom(xScale).ticks(xTicks).tickFormat(d3.timeFormat('%Y/%m')));
 
   g.append('g')
     .attr('class', 'axis')
@@ -406,6 +404,7 @@ function addHoverOverlay(g, containerId, tooltipId, xScale, innerW, innerH, data
 // ═══════════════════════════════════════════
 function renderAll() {
   renderMetrics();
+  renderRatingCompare();
   renderOASChart();
   renderSpreadChart();
   renderVelocityChart();
@@ -495,6 +494,44 @@ function renderMetrics() {
     setMetric('mBankScore', '—');
     setMetric('mBankLevel', '—');
   }
+}
+
+function changeNd(data, n) {
+  if (!Array.isArray(data) || data.length < n + 1) return null;
+  return (last(data).value - data[data.length - 1 - n].value) * 100; // bps
+}
+
+function renderRatingCompare() {
+  const el = document.getElementById('ratingRows');
+  if (!el) return;
+  const keys = ['BB', 'B', 'CCC'];
+  const rows = keys.map(k => ({
+    key: k,
+    last: last(allData[k]),
+    chg5: changeNd(allData[k], 5),
+    chg20: change20d(allData[k]),
+  }));
+  const maxVal = Math.max(...rows.map(r => r.last ? r.last.value : 0), 0);
+  const fmtChg = v => v === null ? '—' :
+    `<span class="${v > 0 ? 'change-up' : v < 0 ? 'change-down' : ''}">${v > 0 ? '+' : ''}${v.toFixed(0)}bps</span>`;
+  el.innerHTML = rows.map(r => `
+    <div class="rating-row">
+      <span class="rating-name" style="color:${COLORS[r.key]}">${LABELS[r.key]}</span>
+      <span class="rating-value">${r.last ? r.last.value.toFixed(2) + '%' : '—'}</span>
+      <span class="rating-bar-track"><span class="rating-bar" style="display:block;width:${r.last && maxVal ? (r.last.value / maxVal * 100).toFixed(1) : 0}%;background:${COLORS[r.key]}"></span></span>
+      <span class="rating-changes">5d ${fmtChg(r.chg5)} / 20d ${fmtChg(r.chg20)}</span>
+    </div>`).join('');
+
+  // 波及判定: 20日変化がBB・Bでもプラスに広がっているかで分ける。
+  const byKey = Object.fromEntries(rows.map(r => [r.key, r.chg20]));
+  let signal = null;
+  if (byKey.CCC !== null && byKey.B !== null && byKey.BB !== null) {
+    if (byKey.BB > 25 && byKey.B > 25) signal = { cls: 'signal-red', label: 'BBまで波及' };
+    else if (byKey.B > 25) signal = { cls: 'signal-yellow', label: 'B格まで波及' };
+    else if (byKey.CCC > 25) signal = { cls: 'signal-yellow', label: 'CCC中心' };
+    else signal = { cls: 'signal-green', label: '拡大なし' };
+  }
+  setCardSignal('ratingSignal', signal);
 }
 
 function renderOASChart() {
@@ -600,14 +637,8 @@ function renderSpreadChart() {
 }
 
 function renderVelocityChart() {
-  const keys = ['HY', 'CCC', 'BB'];
+  const keys = ['HY', 'CCC', 'B', 'BB'];
   const datasets = keys.map(k => ({ key: k, data: filterByPeriod(rollingChange(allData[k])) }));
-
-  // Legend
-  const legendEl = document.getElementById('legendVelocity');
-  legendEl.innerHTML = keys.map(k =>
-    `<div class="legend-item"><span class="legend-color" style="background:${COLORS[k]}"></span>${LABELS[k]}</div>`
-  ).join('');
 
   const allDates = datasets.flatMap(d => d.data.map(v => v.date));
   const allVals = datasets.flatMap(d => d.data.map(v => v.value));
@@ -826,7 +857,7 @@ function renderBankStress() {
 
   const sofrPoint = latestWithin(allData.SOFR, latest.date, 10);
   const stlfsiPoint = latestWithin(allData.STLFSI, latest.date, 10);
-  document.getElementById('bcSOFR').textContent = sofrPoint ? sofrPoint.value.toFixed(2) + '%' : '—';
+  document.getElementById('bcSOFR').textContent = sofrPoint ? sofrPoint.value.toFixed(2) : '—';
   document.getElementById('bcSTLFSI').textContent = stlfsiPoint ? stlfsiPoint.value.toFixed(2) : '—';
 
   const scoreData = filterByPeriod(bsi).map(d => ({ date: d.date, value: 50 + 10 * d.value }));
@@ -955,10 +986,6 @@ function renderAlerts() {
   if (!alerts.some(a => a.level !== 'ok')) {
     alerts.push({ level: 'ok', msg: '全指標が平常レンジ内 — 信用市場は安定' });
   }
-
-  // 深刻なものから読めるよう深刻度順に並べ替える（同順位内は従来順を維持）
-  const severityRank = { danger: 3, caution: 2, warn: 1, ok: 0 };
-  alerts.sort((a, b) => (severityRank[b.level] ?? 0) - (severityRank[a.level] ?? 0));
 
   const logEl = document.getElementById('alertLog');
   logEl.innerHTML = alerts.map(a => {
